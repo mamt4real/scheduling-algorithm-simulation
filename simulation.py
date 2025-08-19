@@ -43,7 +43,10 @@ class Process:
 
 
 def generate_processes(
-    num_processes: int, arrival_times: Optional[List[int]] = None
+    num_processes: int,
+    arrival_times: Optional[List[int]] = None,
+    uniform_low: int = 101,
+    uniform_high: int = 200,
 ) -> List[Process]:
     """
     Generates a list of processes with specified or random arrival times.
@@ -52,8 +55,8 @@ def generate_processes(
     processes = []
     for i in range(num_processes):
         pid = i + 1
-        burst_time = random.randint(101, 200)
-        priority = random.randint(101, 200)
+        burst_time = random.randint(uniform_low, uniform_high)
+        priority = random.randint(uniform_low, uniform_high)
 
         if arrival_times and i < len(arrival_times):
             arrival = arrival_times[i]
@@ -462,7 +465,7 @@ def run_console_mode():
 
         elif choice == "4":
             all_results.clear()
-            # CORRECTED LINE: Iterate directly over the dictionary values.
+            # Iterate directly over the dictionary values.
             for name, func in algorithms.values():
                 completed, gantt = func(initial_processes)
                 total_time = gantt[-1][1] + gantt[-1][2] if gantt else 0
@@ -505,6 +508,12 @@ class SchedulerGUI(tk.Tk):
         self.initial_processes = []
         self.all_results = {}
         self.comp_canvas = None  # Canvas for the single comparison chart
+
+        def on_close():
+            self.quit()
+            self.destroy()
+
+        self.protocol("WM_DELETE_WINDOW", on_close)
 
         self._create_widgets()
 
@@ -561,7 +570,7 @@ class SchedulerGUI(tk.Tk):
         self.reset_button = ttk.Button(control_frame, text="Reset", command=self._reset)
         self.reset_button.grid(row=0, column=5, padx=5, pady=5)
 
-        # --- Output Table (Treeview) (unchanged) ---
+        # --- Output Table (Treeview) ---
         self.tree = ttk.Treeview(
             output_frame,
             columns=(
@@ -593,7 +602,7 @@ class SchedulerGUI(tk.Tk):
             self.tree.column(col, width=80, anchor=tk.CENTER)
         self.tree.pack(fill=tk.BOTH, expand=True)
 
-        # --- Plot Frames (UPDATED) ---
+        # --- Plot Frames ---
         # Use a Notebook (tabs) for multiple Gantt charts
         self.gantt_notebook = ttk.Notebook(plot_frame)
         self.gantt_notebook.pack(
@@ -767,271 +776,6 @@ class SchedulerGUI(tk.Tk):
         self.arrival_var.set("")
         self.algo_combo.set("FCFS")
         self._clear_outputs()
-
-
-# class SchedulerGUI(tk.Tk):
-#     """Main class for the Tkinter GUI."""
-
-#     def __init__(self):
-#         super().__init__()
-#         self.title("Process Scheduling Simulator")
-#         self.geometry("1200x800")
-
-#         self.initial_processes = []
-#         self.all_results = {}
-#         self.gantt_canvas = None
-#         self.comp_canvas = None
-
-#         self._create_widgets()
-
-#     def _create_widgets(self):
-#         # --- Main Layout Frames ---
-#         control_frame = ttk.Frame(self, padding="10")
-#         control_frame.pack(side=tk.TOP, fill=tk.X)
-
-#         output_frame = ttk.Frame(self, padding="10")
-#         output_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
-
-#         plot_frame = ttk.Frame(self, padding="10")
-#         plot_frame.pack(side=tk.BOTTOM, fill=tk.BOTH, expand=True)
-
-#         # --- Control Widgets ---
-#         ttk.Label(control_frame, text="Algorithm:").grid(
-#             row=0, column=0, padx=5, pady=5, sticky="w"
-#         )
-#         self.algo_var = tk.StringVar()
-#         self.algo_combo = ttk.Combobox(
-#             control_frame,
-#             textvariable=self.algo_var,
-#             values=["FCFS", "Priority Preemptive", "HRRN", "Run All & Compare"],
-#             state="readonly",
-#         )
-#         self.algo_combo.grid(row=0, column=1, padx=5, pady=5)
-#         self.algo_combo.set("FCFS")
-
-#         ttk.Label(control_frame, text="# of Processes:").grid(
-#             row=0, column=2, padx=5, pady=5, sticky="w"
-#         )
-#         self.num_proc_var = tk.StringVar(value="5")
-#         self.num_proc_entry = ttk.Entry(
-#             control_frame, textvariable=self.num_proc_var, width=10
-#         )
-#         self.num_proc_entry.grid(row=0, column=3, padx=5, pady=5)
-
-#         ttk.Label(control_frame, text="Arrival Times (optional, comma-sep):").grid(
-#             row=1, column=0, padx=5, pady=5, sticky="w"
-#         )
-#         self.arrival_var = tk.StringVar()
-#         self.arrival_entry = ttk.Entry(
-#             control_frame, textvariable=self.arrival_var, width=40
-#         )
-#         self.arrival_entry.grid(
-#             row=1, column=1, columnspan=3, padx=5, pady=5, sticky="ew"
-#         )
-
-#         self.run_button = ttk.Button(
-#             control_frame, text="Run Simulation", command=self._run_simulation
-#         )
-#         self.run_button.grid(row=0, column=4, padx=10, pady=5)
-
-#         self.reset_button = ttk.Button(control_frame, text="Reset", command=self._reset)
-#         self.reset_button.grid(row=0, column=5, padx=5, pady=5)
-
-#         # --- Output Table (Treeview) ---
-#         self.tree = ttk.Treeview(
-#             output_frame,
-#             columns=(
-#                 "PID",
-#                 "Arrival",
-#                 "Burst",
-#                 "Priority",
-#                 "Start",
-#                 "Completion",
-#                 "Turnaround",
-#                 "Waiting",
-#                 "Response",
-#             ),
-#             show="headings",
-#         )
-#         headings = [
-#             "PID",
-#             "Arrival",
-#             "Burst",
-#             "Priority",
-#             "Start",
-#             "Completion",
-#             "TAT",
-#             "WT",
-#             "RT",
-#         ]
-#         for col, head in zip(self.tree["columns"], headings):
-#             self.tree.heading(col, text=head)
-#             self.tree.column(col, width=80, anchor=tk.CENTER)
-#         self.tree.pack(fill=tk.BOTH, expand=True)
-
-#         # --- Plot Frames ---
-#         self.gantt_frame = ttk.LabelFrame(plot_frame, text="Gantt Chart")
-#         self.gantt_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=5)
-
-#         self.comp_frame = ttk.LabelFrame(plot_frame, text="Comparison")
-#         self.comp_frame.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=5)
-
-#     def _run_simulation(self):
-#         self._clear_outputs()
-
-#         try:
-#             num_processes = int(self.num_proc_var.get())
-#             if num_processes <= 0:
-#                 raise ValueError("Number of processes must be positive.")
-
-#             arrival_times = []
-#             if self.arrival_var.get().strip():
-#                 arrival_times = [
-#                     int(x.strip()) for x in self.arrival_var.get().split(",")
-#                 ]
-#                 if len(arrival_times) != num_processes:
-#                     raise ValueError(
-#                         f"Please provide exactly {num_processes} arrival times."
-#                     )
-#                 if any(t < 0 for t in arrival_times):
-#                     raise ValueError("Arrival times cannot be negative.")
-#         except ValueError as e:
-#             messagebox.showerror("Input Error", str(e))
-#             return
-
-#         self.initial_processes = generate_processes(
-#             num_processes, arrival_times if arrival_times else None
-#         )
-
-#         algo_choice = self.algo_var.get()
-#         algorithms_map = {
-#             "FCFS": fcfs_scheduling,
-#             "Priority Preemptive": priority_preemptive_scheduling,
-#             "HRRN": hrrn_scheduling,
-#         }
-
-#         if algo_choice == "Run All & Compare":
-#             for name, func in algorithms_map.items():
-#                 self._run_single_algorithm(name, func)
-
-#             if len(self.all_results) > 1:
-#                 fig_comp = plot_comparison_chart(self.all_results)
-#                 self._embed_plot(fig_comp, self.comp_frame, "comp")
-#         else:
-#             self._run_single_algorithm(algo_choice, algorithms_map[algo_choice])
-
-#     def _run_single_algorithm(self, name: str, func):
-#         """Helper to run one algorithm and display its results."""
-#         completed, gantt = func(self.initial_processes)
-#         total_time = gantt[-1][1] + gantt[-1][2] if gantt else 0
-#         metrics = calculate_aggregate_metrics(completed, total_time)
-
-#         self.all_results[name] = metrics
-#         self._display_table(name, completed, metrics)
-
-#         fig_gantt = plot_gantt_chart(gantt, f"{name} Gantt Chart")
-#         self._embed_plot(fig_gantt, self.gantt_frame, "gantt")
-
-#     def _display_table(
-#         self, algo_name: str, processes: List[Process], metrics: Dict[str, float]
-#     ):
-#         """Populates the Treeview with process and aggregate data."""
-#         self.tree.insert(
-#             "", "end", values=(f"--- {algo_name.upper()} ---",) * 9, tags=("header",)
-#         )
-
-#         for p in sorted(processes, key=lambda pr: pr.pid):
-#             self.tree.insert(
-#                 "",
-#                 "end",
-#                 values=(
-#                     f"P{p.pid}",
-#                     p.arrival_time,
-#                     p.burst_time,
-#                     p.priority,
-#                     p.start_time,
-#                     p.completion_time,
-#                     p.turnaround_time,
-#                     p.waiting_time,
-#                     p.response_time,
-#                 ),
-#             )
-
-#         self.tree.insert("", "end", values=())  # Separator
-#         self.tree.insert(
-#             "",
-#             "end",
-#             values=("Avg WT", f"{metrics['avg_waiting_time']:.2f}"),
-#             tags=("metric",),
-#         )
-#         self.tree.insert(
-#             "",
-#             "end",
-#             values=("Avg TAT", f"{metrics['avg_turnaround_time']:.2f}"),
-#             tags=("metric",),
-#         )
-#         self.tree.insert(
-#             "",
-#             "end",
-#             values=("Avg RT", f"{metrics['avg_response_time']:.2f}"),
-#             tags=("metric",),
-#         )
-#         self.tree.insert(
-#             "",
-#             "end",
-#             values=("CPU Util.", f"{metrics['cpu_utilization']:.2f}%"),
-#             tags=("metric",),
-#         )
-#         self.tree.insert(
-#             "",
-#             "end",
-#             values=("Throughput", f"{metrics['throughput']:.4f}"),
-#             tags=("metric",),
-#         )
-#         self.tree.insert("", "end", values=())  # Final separator
-
-#         self.tree.tag_configure(
-#             "header", background="lightblue", font=("Helvetica", 10, "bold")
-#         )
-#         self.tree.tag_configure("metric", background="lightyellow")
-
-#     def _embed_plot(self, fig: Figure, frame: ttk.Frame, plot_type: str):
-#         """Embeds a matplotlib figure into a tkinter frame."""
-#         canvas_attr = f"{plot_type}_canvas"
-
-#         # Clear previous plot if it exists
-#         if hasattr(self, canvas_attr) and getattr(self, canvas_attr):
-#             getattr(self, canvas_attr).get_tk_widget().destroy()
-
-#         canvas = FigureCanvasTkAgg(fig, master=frame)
-#         canvas.draw()
-#         canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
-#         setattr(self, canvas_attr, canvas)
-#         # Prevent matplotlib from holding a reference, allowing garbage collection
-#         plt.close(fig)
-
-#     def _clear_outputs(self):
-#         """Clears the results table and plots."""
-#         # Clear table
-#         for item in self.tree.get_children():
-#             self.tree.delete(item)
-
-#         # Clear plots
-#         if self.gantt_canvas:
-#             self.gantt_canvas.get_tk_widget().destroy()
-#             self.gantt_canvas = None
-#         if self.comp_canvas:
-#             self.comp_canvas.get_tk_widget().destroy()
-#             self.comp_canvas = None
-
-#         self.all_results.clear()
-
-#     def _reset(self):
-#         """Resets the entire application to its initial state."""
-#         self.num_proc_var.set("5")
-#         self.arrival_var.set("")
-#         self.algo_combo.set("FCFS")
-#         self._clear_outputs()
 
 
 # ==============================================================================
